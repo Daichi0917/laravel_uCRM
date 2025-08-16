@@ -4,7 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-use Tightenco\Ziggy\Ziggy;
+use Tighten\Ziggy\Ziggy;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -34,14 +34,21 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+
+            // ★ Ziggy を安全に共有（未インストール環境でも例外にならない）
             'ziggy' => function () use ($request) {
-                return array_merge((new Ziggy)->toArray(), [
-                    'location' => $request->url(),
-                ]);
+                if (class_exists(\Tighten\Ziggy\Ziggy::class)) {
+                    return array_merge((new Ziggy)->toArray(), [
+                        'location' => $request->url(),
+                    ]);
+                }
+                return []; // Ziggy 未導入時は空配列
             },
+
             'flash' => [
-                'message' => fn() => $request->session()->get('message')
-            ]
+                'message' => fn () => $request->session()->get('message'),
+                'status'  => fn () => $request->session()->get('status'),
+            ],
         ]);
     }
 }
